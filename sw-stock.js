@@ -1,6 +1,6 @@
 /* Service worker — Stock petits consommables (GCS BTS)
    CACHE doit rester aligné sur APP_VERSION dans index.html. */
-var CACHE = "stock-conso-v5";
+var CACHE = "stock-conso-v8";
 var FICHIERS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -23,8 +23,9 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  if (url.hostname.indexOf("googleapis.com") >= 0 && url.hostname.indexOf("fonts") < 0) return;
-  if (url.hostname.indexOf("firebase") >= 0) return;
+  /* Seuls la page et les polices passent par le cache. Firebase, App Check
+     et le script des mails vont toujours directement au réseau. */
+  if (url.origin !== location.origin && url.hostname.indexOf("fonts.g") !== 0) return;
   e.respondWith(
     fetch(req).then(function (rep) {
       if (rep && rep.status === 200 && (url.origin === location.origin || url.hostname.indexOf("fonts.g") === 0)) {

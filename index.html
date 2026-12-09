@@ -7,8 +7,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Stock petits consommables — Maquette</title>
+<title>Stock petits consommables — GCS BTS</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-check-compat.js"></script>
 <style>
 :root{
   --bleu:#1E5FAD;--bleu-cl:#E8F0FA;--vert:#16a34a;--vert-cl:#E7F6EC;--rouge:#DC2626;--rouge-cl:#FDECEC;
@@ -21,7 +25,6 @@ body{font-family:'DM Sans',Arial,sans-serif;color:var(--txt);font-size:16px;padd
 button{font-family:inherit;cursor:pointer;}
 svg{display:block;}
 
-.maq{background:var(--orange-cl);color:#92400E;font-size:12px;text-align:center;padding:4px;font-weight:500;}
 
 /* En-tête */
 header{background:var(--carte);padding:14px 16px 12px;border-bottom:1px solid var(--bord);position:sticky;top:0;z-index:5;}
@@ -82,7 +85,10 @@ header{background:var(--carte);padding:14px 16px 12px;border-bottom:1px solid va
 .sheet p{color:var(--muted);font-size:14px;margin-bottom:18px;}
 .qte{display:flex;align-items:center;justify-content:center;margin-bottom:20px;}
 .qte button{width:64px;height:64px;border-radius:18px;border:none;background:var(--fond);display:flex;align-items:center;justify-content:center;}
-.qte span{font-size:44px;font-weight:700;min-width:80px;text-align:center;}
+.qte input{font-size:44px;font-weight:700;width:120px;text-align:center;font-family:inherit;color:var(--txt);border:2px solid var(--bord);border-radius:16px;padding:4px 0;outline:none;background:#fff;-moz-appearance:textfield;}
+.qte input:focus{border-color:var(--bleu);}
+.qte input::-webkit-outer-spin-button,.qte input::-webkit-inner-spin-button,.if-cval::-webkit-outer-spin-button,.if-cval::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.saisie-aide{font-size:12px;color:var(--muted);text-align:center;margin:-12px 0 14px;}
 .apres{text-align:center;font-size:14px;color:var(--muted);margin-bottom:16px;}
 .apres b{color:var(--txt);}
 .qte>*+*{margin-left:20px;}
@@ -147,7 +153,9 @@ header{background:var(--carte);padding:14px 16px 12px;border-bottom:1px solid va
 .if-counter{display:flex;align-items:center;margin-bottom:6px;}
 .if-cbtn{width:72px;height:72px;border-radius:20px;border:none;font-size:38px;font-weight:700;font-family:inherit;color:#fff;background:rgba(255,255,255,.14);}
 .if-cbtn:active{transform:scale(.95);}
-.if-cval{font-size:64px;font-weight:800;min-width:120px;margin:0 18px;}
+.if-cval{font-size:64px;font-weight:800;width:150px;margin:0 18px;text-align:center;font-family:inherit;color:#fff;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);border-radius:18px;outline:none;-moz-appearance:textfield;}
+.if-cval:focus{border-color:#5BA8FF;}
+.if-aide{font-size:12px;opacity:.6;margin:-2px 0 8px;}
 .if-delta{font-size:15px;font-weight:700;height:22px;margin-bottom:22px;}
 .if-delta.up{color:#7CF2A8;} .if-delta.down{color:#FFB4A8;} .if-delta.eq{opacity:.5;}
 .if-nav{display:flex;width:100%;max-width:520px;}
@@ -184,23 +192,47 @@ header{background:var(--carte);padding:14px 16px 12px;border-bottom:1px solid va
 .ih-main{margin-top:20px;width:100%;border:none;border-radius:14px;padding:18px;font-size:18px;font-weight:800;font-family:inherit;color:#fff;}
 .ih-main.green{background:#15803D;} .ih-main.amber{background:#B45309;}
 .ih-sec{margin-top:12px;width:100%;background:none;border:none;color:#94A3B8;font-size:14px;font-weight:600;font-family:inherit;text-decoration:underline;padding:6px;}
-.maq-sim{margin:0 16px 10px;font-size:12px;color:#92400E;text-align:center;}
-.maq-sim button{border:1px solid #FCD9A8;background:#FFF7ED;color:#92400E;border-radius:8px;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:600;}
+
+
+/* ===== Production (v7) ===== */
+.conn.off{color:var(--rouge);background:var(--rouge-cl);}
+.conn.off i{background:var(--rouge);}
+#horsLigne{display:none;background:var(--rouge);color:#fff;font-size:14px;font-weight:600;padding:10px 16px;text-align:center;}
+#horsLigne.on{display:block;}
+#err{display:none;background:#DC2626;color:#fff;font-size:13px;padding:8px 12px;}
+.pied{text-align:center;color:var(--muted);font-size:12px;padding:18px 16px 8px;line-height:1.5;}
+.vide{text-align:center;color:var(--muted);padding:28px 16px;font-size:15px;line-height:1.5;}
+.vide .btn{margin-top:14px;display:inline-flex;}
+.champ{margin-bottom:14px;text-align:left;}
+.champ label{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:6px;}
+.champ input{width:100%;height:52px;border:1px solid var(--bord);border-radius:12px;padding:0 14px;font-size:18px;font-family:inherit;color:var(--txt);outline:none;background:var(--fond);}
+.champ input:focus{border-color:var(--bleu);background:#fff;}
+.champs2{display:flex;}
+.champs2 .champ{flex:1;}
+.champs2 .champ+.champ{margin-left:12px;}
+.msg-err{color:var(--rouge);font-size:14px;font-weight:600;min-height:20px;margin-bottom:10px;text-align:center;}
+.code.ko i{border-color:var(--rouge);}
+.chargement{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--fond);z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:15px;}
+.chargement .logo{margin-bottom:16px;width:56px;height:56px;border-radius:16px;}
+.chargement.fini{display:none;}
+.btn[disabled]{opacity:.5;}
+.toast{white-space:normal;max-width:90%;text-align:center;}
 </style>
 </head>
 <body>
-<div class="maq">MAQUETTE — données fictives, aucun enregistrement — <b id="ver"></b></div>
-<div id="err" style="display:none;background:#DC2626;color:#fff;font-size:13px;padding:8px 12px;"></div>
+<div class="chargement" id="chargement"><div class="logo" style="background:#1E5FAD;display:flex;align-items:center;justify-content:center;"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>Connexion au serveur…</div>
+<div id="err"></div>
 
 <header>
   <div class="hd">
     <button class="back" id="back" onclick="vue('vStock')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A2332" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="logo" id="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
     <div class="t"><h1 id="titre">Petits consommables</h1><div class="s" id="stitre">Stock central — zone expédition</div></div>
-    <div class="conn"><i></i>En ligne</div>
+    <div class="conn off" id="conn"><i></i><span id="connTxt">Connexion…</span></div>
     <button class="adm-btn" id="admBtn" onclick="ouvrirCode()" title="Administration"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A2332" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
+<div id="horsLigne">Pas de connexion au serveur — les saisies sont bloquées le temps que ça revienne</div>
 <div id="invBanner" class="hidden"></div>
 <div id="ovInvHors"><div id="invHorsModal"></div></div>
 
@@ -210,44 +242,68 @@ header{background:var(--carte);padding:14px 16px 12px;border-bottom:1px solid va
     <button class="btn btn-vert" onclick="ouvrirEnt()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Entrée de stock</button>
     <button class="btn btn-bleu btn-inv" id="invBtn" onclick="invDemarrer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Inventaire<span class="pip"></span></button>
   </div>
-  <div class="maq-sim">Maquette : <button onclick="simLundi()" id="simBtn">Simuler un lundi</button></div>
   <div class="liste" id="liste"></div>
+  <div class="pied" id="pied"></div>
 </div>
 
 <!-- ENTREE DE STOCK -->
 <div class="vue inv" id="vEnt">
   <div class="bandeau-info">Saisis la quantité reçue pour chaque article livré. Les cases laissées vides ne changent rien.</div>
   <div class="liste" id="listeEnt"></div>
-  <div class="actions"><button class="btn btn-vert" onclick="validerEnt()">Valider les entrées</button></div>
+  <div class="actions"><button class="btn btn-vert" id="entOk" onclick="validerEnt()">Valider les entrées</button></div>
 </div>
 
 <!-- ADMIN -->
 <div class="vue adm" id="vAdm">
-  <div class="actions"><button class="btn btn-bleu" onclick="toast('Ajout d\'article (maquette)')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter un article</button></div>
+  <div class="actions"><button class="btn btn-bleu" onclick="ouvrirAjout()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter un article</button></div>
+  <div class="bandeau-info">Change le seuil d'un article : il est enregistré dès que tu quittes la case.</div>
   <div class="liste" id="listeAdm"></div>
 </div>
 
-<!-- FEUILLE MOUVEMENT -->
-<div class="ov" id="ovMv" onclick="if(event.target===this)fermer('ovMv')"><div class="sheet">
+<!-- FENETRE SORTIE (saisie : fermeture par Annuler uniquement) -->
+<div class="ov" id="ovMv"><div class="sheet">
   <div class="poignee"></div>
   <span class="tag" id="mvTag"></span>
   <h2 id="mvTitre"></h2><p id="mvSous"></p>
   <div class="qte">
     <button onclick="q(-1)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A2332" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
-    <span id="mvQ">1</span>
+    <input id="mvQ" type="number" inputmode="numeric" pattern="[0-9]*" min="1" value="1" onfocus="this.select()" oninput="qTape(this.value)" onblur="maj()">
     <button onclick="q(1)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A2332" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
+  <div class="saisie-aide">Touche le chiffre pour taper la quantité</div>
   <div class="apres" id="mvApres"></div>
   <div class="row"><button class="btn btn-gris" onclick="fermer('ovMv')">Annuler</button><button class="btn" id="mvOk" style="color:#fff" onclick="validerMv()">Valider</button></div>
 </div></div>
 
-<!-- FEUILLE CODE -->
-<div class="ov" id="ovCode" onclick="if(event.target===this)fermer('ovCode')"><div class="sheet" style="max-width:420px">
+<!-- FENETRE CODE (saisie : fermeture par Annuler uniquement) -->
+<div class="ov" id="ovCode"><div class="sheet" style="max-width:420px">
   <div class="poignee"></div>
-  <h2 style="text-align:center">Code administration</h2><p style="text-align:center">Maquette : n'importe quel code à 4 chiffres</p>
+  <h2 style="text-align:center">Code administration</h2><p style="text-align:center">Saisis le code à 4 chiffres</p>
   <div class="code" id="codeAff"><i></i><i></i><i></i><i></i></div>
+  <div class="msg-err" id="codeErr"></div>
   <div class="pad" id="pad"></div>
   <button class="btn btn-gris" style="width:100%" onclick="fermer('ovCode')">Annuler</button>
+</div></div>
+
+<!-- FENETRE AJOUT D'ARTICLE (saisie : fermeture par Annuler uniquement) -->
+<div class="ov" id="ovAjout"><div class="sheet">
+  <div class="poignee"></div>
+  <h2>Nouvel article</h2><p>Il apparaîtra tout de suite dans la liste.</p>
+  <div class="champ"><label for="ajNom">Nom de l'article</label><input id="ajNom" type="text" maxlength="60" autocomplete="off"></div>
+  <div class="champs2">
+    <div class="champ"><label for="ajStock">Stock actuel</label><input id="ajStock" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="0" onfocus="this.select()"></div>
+    <div class="champ"><label for="ajSeuil">Seuil d'alerte</label><input id="ajSeuil" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="0" onfocus="this.select()"></div>
+  </div>
+  <div class="msg-err" id="ajErr"></div>
+  <div class="row"><button class="btn btn-gris" onclick="fermer('ovAjout')">Annuler</button><button class="btn btn-bleu" id="ajOk" onclick="validerAjout()">Enregistrer</button></div>
+</div></div>
+
+<!-- FENETRE CONFIRMATION RETRAIT D'ARTICLE -->
+<div class="ov" id="ovSuppr"><div class="sheet" style="max-width:460px">
+  <div class="poignee"></div>
+  <h2 id="supTitre">Retirer l'article ?</h2>
+  <p id="supTxt"></p>
+  <div class="row"><button class="btn btn-gris" onclick="fermer('ovSuppr')">Annuler</button><button class="btn" style="background:#DC2626;color:#fff" id="supOk" onclick="validerSuppr()">Retirer</button></div>
 </div></div>
 
 <div id="invFlow">
@@ -265,211 +321,577 @@ header{background:var(--carte);padding:14px 16px 12px;border-bottom:1px solid va
 <div class="toast" id="toast"></div>
 
 <script>
-/* Diagnostic : affiche toute erreur JS en haut de l'écran */
+"use strict";
+/* =====================================================================
+   STOCK PETITS CONSOMMABLES — tablette de David (Lenovo Tab M7)
+   GCS BTS — Conception et réalisation : Eric TISSERAND
+
+   Données (format commun de la plateforme stock, voir
+   claude/architecture-stock-logistique.md) :
+     stock_articles     famille « petits_conso », stock.U, seuil_mini.U
+     stock_mouvements   registre en ajout seul (origine « petits_conso »)
+     stock_inventaires  un document par inventaire : petits_conso_AAAA-MM-JJ
+
+   Écrit en JavaScript ancien (ES5) : le navigateur de la tablette ne
+   connaît ni « inset », ni « gap » en flex, ni la syntaxe récente.
+   ===================================================================== */
+
+/* Diagnostic : toute erreur JS s'affiche en haut de l'écran */
 window.onerror = function(msg, src, ligne){
   var e = document.getElementById("err");
   if(e){ e.style.display = "block"; e.textContent = "Erreur : " + msg + " (ligne " + ligne + ")"; }
 };
-var APP_VERSION = "5"; /* aligné avec CACHE "stock-conso-v5" dans sw-stock.js */
-if ("serviceWorker" in navigator) {
+
+var APP_VERSION = "8"; /* aligné avec CACHE "stock-conso-v8" dans sw-stock.js */
+
+/* ===== Réglages ===== */
+var FB_CONFIG = {
+  apiKey: "AIzaSyDr9V2XYcQYz9qS7RTGDcLL3gsJSeCn6g8",
+  authDomain: "gcs-bts-prod.firebaseapp.com",
+  projectId: "gcs-bts-prod",
+  storageBucket: "gcs-bts-prod.firebasestorage.app",
+  messagingSenderId: "954657002656",
+  appId: "1:954657002656:web:2aadba3f1ff8b9691d25c5"
+};
+/* App Check : coller ici l'ID de la clé reCAPTCHA Enterprise le jour où elle
+   est créée. Vide = App Check inactif (l'appli fonctionne sans). */
+var APPCHECK_CLE = "";
+/* Adresse du script Google des mails (déploiement « Application Web »).
+   Vide = aucun mail envoyé. */
+var MAIL_URL = "https://script.google.com/macros/s/AKfycbxJkBPlSLTHvnSArV9Xdg5-HTdJJnqOHV75lNyWURyeM6LCgMXqsDsZndoQ9ykIKXS2Kg/exec";
+var ADMIN_CODE = "9876";
+var DEVICE = "tablette-david";
+var FAMILLE = "petits_conso";
+var TAILLE = "U";          /* article sans taille : une seule case de stock */
+
+/* Articles de départ (liste fournie le 27/10/2026), créés à la demande
+   depuis l'administration si la famille est vide. */
+var DEPART = ["Gel hydroalcoolique","Savon","Gants jetables","Masques","Charlottes",
+  "Poches poubelle","Scotch","Agrafeuses","Agrafes","Stylos","Marqueurs","Feuilles",
+  "Balais","Pelles","Produit de nettoyage"];
+
+/* ===== Service worker ===== */
+if("serviceWorker" in navigator){
   window.addEventListener("load", function(){
     navigator.serviceWorker.register("sw-stock.js").catch(function(e){ console.error("SW", e); });
   });
 }
-var arts = [
- ["Gel hydroalcoolique",12,5],["Savon",8,4],["Gants jetables",3,5],["Masques",40,20],["Charlottes",25,10],
- ["Poches poubelle",6,10],["Scotch",9,3],["Agrafeuses",4,2],["Agrafes",10,3],["Stylos",30,10],
- ["Marqueurs",2,5],["Feuilles",15,5],["Balais",4,2],["Pelles",3,2],["Produit de nettoyage",7,3]
-].map(function(a,i){return {id:i,nom:a[0],stock:a[1],seuil:a[2]};});
-var cur=null, sens=1, qv=1, code="";
-var SVG_MOINS='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"><path d="M5 12h14"/></svg>';
-var SVG_PLUS='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-var SVG_SUPPR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
 
-function $(i){return document.getElementById(i);}
-function etat(a){return a.stock<a.seuil?'bas':'';}
-function vue(v){
-  var l=document.querySelectorAll('.vue');for(var i=0;i<l.length;i++)l[i].classList.remove('on');$(v).classList.add('on');
-  var accueil=v==='vStock';
-  $('back').style.display=accueil?'none':'flex';$('logo').style.display=accueil?'flex':'none';
-  var T={vAdm:['Administration','Articles et seuils'],vEnt:['Entrée de stock','Réception d\'une livraison'],vStock:['Petits consommables','Stock central — zone expédition']};
-  $('titre').textContent=T[v][0]; $('stitre').textContent=T[v][1];
-  $('admBtn').style.display=accueil?'flex':'none';
-  window.scrollTo(0,0); if(accueil)rendre();
-}
-function fermer(o){$(o).classList.remove('on');}
-function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none';},2400);}
+/* ===== État ===== */
+var db = null, pret = false;
+var arts = [], artsCharges = false;
+var cur = null, sens = -1, qv = 1, code = "", supprId = null;
+var artUnsub = null, invUnsub = null, invJourTimer = null;
+var SVG_MOINS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"><path d="M5 12h14"/></svg>';
+var SVG_SUPPR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
 
-function rendre(){
-  var h='';
-  arts.slice().sort(function(x,y){var o={bas:0,'':1};return o[etat(x)]-o[etat(y)]||x.nom.localeCompare(y.nom);})
-  .forEach(function(a){
-    var e=etat(a), pct=Math.min(100,Math.round(a.stock/(a.seuil*3)*100));
-    var sub=e==='bas'?'Sous le seuil ('+a.seuil+')':'Seuil : '+a.seuil;
-    h+='<div class="art '+e+'"><div class="info"><div class="nom">'+a.nom+'</div><div class="jauge"><i style="width:'+pct+'%"></i></div><div class="sub">'+sub+'</div></div>'+
-       '<div class="stk">'+a.stock+'</div>'+
-       '<div class="mvs"><button class="mv moins" onclick="mv('+a.id+',-1)">'+SVG_MOINS+'</button></div></div>';
+function $(i){ return document.getElementById(i); }
+function esc(t){ return String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function cleJour(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function ts(){ return firebase.firestore.FieldValue.serverTimestamp(); }
+function trouver(id){ for(var i = 0; i < arts.length; i++){ if(arts[i].id === id) return arts[i]; } return null; }
+function entier(v){ var n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
+
+var toastT = null;
+function toast(t){ var e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function(){ e.style.display = "none"; }, 2600); }
+function fermer(o){ $(o).classList.remove("on"); }
+
+/* ===== Firebase ===== */
+function demarrer(){
+  if(typeof firebase === "undefined"){
+    $("chargement").textContent = "Pas de connexion internet : impossible de charger l'application. Vérifie le wifi puis relance.";
+    return;
+  }
+  if(!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+  if(APPCHECK_CLE && firebase.appCheck){
+    try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_CLE), true); }
+    catch(e){ console.warn("App Check :", e); }
+  }
+  db = firebase.firestore();
+  /* Réseau CHU : sans ce réglage, l'accusé de réception des écritures ne
+     revient pas et l'application croit ses envois bloqués (15/09/2026). */
+  db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+  /* Pas de persistance locale : elle a bloqué la file d'écritures d'une
+     tablette d'atelier sans aucune erreur (11/09/2026). */
+  firebase.auth().signInAnonymously().then(function(){
+    pret = true;
+    ecouterArticles();
+    ecouterInventaireJour();
+  }).catch(function(e){
+    console.error("auth :", e);
+    $("chargement").textContent = "Connexion au serveur impossible. Vérifie le wifi puis relance l'application.";
+    marquerConnexion(false);
   });
-  $('liste').innerHTML=h;
 }
-function mv(id,s){cur=arts[id];sens=s;qv=1;
-  $('mvTag').textContent=s<0?'Sortie':'Entrée';$('mvTag').className='tag '+(s<0?'s':'e');
-  $('mvTitre').textContent=cur.nom;$('mvSous').textContent='Stock actuel : '+cur.stock;
-  $('mvOk').style.background=s<0?'#DC2626':'#16a34a';$('mvOk').textContent=s<0?'Valider la sortie':'Valider l\'entrée';
-  maj();$('ovMv').classList.add('on');}
-function borne(){qv=Math.max(1,qv);if(sens<0)qv=Math.min(qv,Math.max(1,cur.stock));}
-function q(d){qv+=d;borne();maj();}
-function maj(){$('mvQ').textContent=qv;var ap=Math.max(0,cur.stock+sens*qv);
-  $('mvApres').innerHTML='Stock après validation : <b>'+ap+'</b>'+(ap<cur.seuil?' — <span style="color:#DC2626;font-weight:600">sous le seuil</span>':'');}
-function validerMv(){var avant=cur.stock;cur.stock=Math.max(0,cur.stock+sens*qv);fermer('ovMv');rendre();
-  if(avant>=cur.seuil&&cur.stock<cur.seuil)toast('Sous le seuil : alerte mail à Myriam');else toast((sens<0?'Sortie':'Entrée')+' enregistrée');}
 
-function ouvrirEnt(){var h='';arts.slice().sort(function(x,y){return x.nom.localeCompare(y.nom);}).forEach(function(a){
-  h+='<div class="art"><div class="info"><div class="nom">'+a.nom+'</div><div class="sub">Stock actuel : '+a.stock+'</div></div><div class="ecart" id="n'+a.id+'"></div><input type="number" inputmode="numeric" min="0" id="r'+a.id+'" placeholder="0" oninput="nv('+a.id+')"></div>';});
-  $('listeEnt').innerHTML=h;vue('vEnt');}
-function nv(id){var v=$('r'+id).value,e=$('n'+id);if(v===''||Number(v)<=0){e.textContent='';return;}e.textContent='→ '+(arts[id].stock+Number(v));e.style.color='#16a34a';}
-function validerEnt(){var n=0;arts.forEach(function(a){var v=Number($('r'+a.id).value);if(v>0){a.stock+=v;n++;}});
-  if(!n){toast('Aucune quantité saisie');return;} vue('vStock');toast(n+' article(s) mis à jour');}
-/* ===================== INVENTAIRE ======================
-   Repris de la tablette lessiviel : rappel le lundi (bandeau + bouton
-   orange clignotant), bouton toujours disponible, comptage pas à pas
-   guidé à la voix, synthèse puis validation.
-   Maquette : l'état « fait / pas fait » est simulé en mémoire.  */
-var SIM_LUNDI=false, invFaitJour=false, invFaitDernierLundi=false;
-var invItems=[], invCompte=[], invIdx=-1, invSndOn=true;
-var ICON_CLIP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>';
-var ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-var ICON_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
-var ICON_SON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
-var ICON_MUET='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+/* ===== Connexion : bandeau rouge et saisies bloquées si coupure ===== */
+var enLigne = false, coupureTimer = null;
+function marquerConnexion(ok){
+  if(ok){
+    if(coupureTimer){ clearTimeout(coupureTimer); coupureTimer = null; }
+    appliquerConnexion(true);
+  } else if(enLigne && !coupureTimer){
+    /* 8 s de tolérance : le wifi de l'atelier a des micro-coupures */
+    coupureTimer = setTimeout(function(){ coupureTimer = null; appliquerConnexion(false); }, 8000);
+  } else if(!enLigne){
+    appliquerConnexion(false);
+  }
+}
+function appliquerConnexion(ok){
+  enLigne = ok;
+  $("conn").className = "conn" + (ok ? "" : " off");
+  $("connTxt").textContent = ok ? "En ligne" : "Hors ligne";
+  $("horsLigne").className = (ok || !pret) ? "" : "on";
+}
+window.addEventListener("offline", function(){ marquerConnexion(false); });
+window.addEventListener("online", function(){ if(db) marquerConnexion(true); });
+function verifierLigne(){
+  if(!enLigne){ toast("Pas de connexion : rien n'est enregistré"); return false; }
+  return true;
+}
 
-function isLundi(){ return SIM_LUNDI || new Date().getDay()===1; }
+/* ===== Lecture des articles (temps réel) ===== */
+function ecouterArticles(){
+  if(artUnsub){ artUnsub(); artUnsub = null; }
+  artUnsub = db.collection("stock_articles").where("famille", "==", FAMILLE).limit(300)
+    .onSnapshot({ includeMetadataChanges: true }, function(snap){
+      marquerConnexion(!snap.metadata.fromCache);
+      var l = [];
+      snap.forEach(function(d){
+        var o = d.data();
+        if(o.actif === false) return;
+        l.push({
+          id: d.id,
+          nom: o.nom || "",
+          stock: (o.stock && typeof o.stock[TAILLE] === "number") ? o.stock[TAILLE] : 0,
+          seuil: (o.seuil_mini && typeof o.seuil_mini[TAILLE] === "number") ? o.seuil_mini[TAILLE] : 0,
+          alerte: o.alerte_envoyee === true
+        });
+      });
+      l.sort(function(x, y){ return x.nom.localeCompare(y.nom, "fr"); });
+      arts = l; artsCharges = true;
+      $("chargement").className = "chargement fini";
+      rendre();
+      if($("vAdm").classList.contains("on")) rendreAdm();
+    }, function(e){
+      console.error("articles :", e);
+      marquerConnexion(false);
+      $("chargement").className = "chargement fini";
+      toast("Lecture impossible : " + (e && e.code ? e.code : "erreur"));
+    });
+}
+
+/* ===== Écrans ===== */
+function vue(v){
+  var l = document.querySelectorAll(".vue");
+  for(var i = 0; i < l.length; i++) l[i].classList.remove("on");
+  $(v).classList.add("on");
+  var accueil = (v === "vStock");
+  $("back").style.display = accueil ? "none" : "flex";
+  $("logo").style.display = accueil ? "flex" : "none";
+  $("admBtn").style.display = accueil ? "flex" : "none";
+  var T = { vAdm:["Administration","Articles et seuils"], vEnt:["Entrée de stock","Réception d'une livraison"], vStock:["Petits consommables","Stock central — zone expédition"] };
+  $("titre").textContent = T[v][0]; $("stitre").textContent = T[v][1];
+  window.scrollTo(0, 0);
+  if(accueil) rendre();
+}
+
+function etat(a){ return (a.seuil > 0 && a.stock < a.seuil) ? "bas" : ""; }
+function rendre(){
+  var h = "";
+  arts.slice().sort(function(x, y){
+    var ex = etat(x) ? 0 : 1, ey = etat(y) ? 0 : 1;
+    return (ex - ey) || x.nom.localeCompare(y.nom, "fr");
+  }).forEach(function(a){
+    var e = etat(a);
+    var ref = a.seuil > 0 ? a.seuil * 3 : Math.max(a.stock, 1);
+    var pct = Math.min(100, Math.round(a.stock / ref * 100));
+    var sub = e === "bas" ? "Sous le seuil (" + a.seuil + ")" : (a.seuil > 0 ? "Seuil : " + a.seuil : "Pas de seuil");
+    h += '<div class="art ' + e + '"><div class="info"><div class="nom">' + esc(a.nom) + '</div><div class="jauge"><i style="width:' + pct + '%"></i></div><div class="sub">' + sub + '</div></div>' +
+      '<div class="stk">' + a.stock + '</div>' +
+      '<div class="mvs"><button class="mv moins" onclick="mv(\'' + a.id + '\')">' + SVG_MOINS + '</button></div></div>';
+  });
+  if(!arts.length && artsCharges){
+    h = '<div class="vide">Aucun article pour le moment.<br>Ouvre l\'administration (roue en haut à droite) pour créer les articles.</div>';
+  }
+  $("liste").innerHTML = h;
+  $("pied").innerHTML = "Version " + APP_VERSION + " — Conception et réalisation : Eric TISSERAND — GCS BTS";
+  majInvUI();
+}
+
+/* ===== Sortie ===== */
+function mv(id){
+  cur = trouver(id); if(!cur) return;
+  if(cur.stock <= 0){ toast("Stock à zéro : rien à sortir"); return; }
+  sens = -1; qv = 1;
+  $("mvTag").textContent = "Sortie"; $("mvTag").className = "tag s";
+  $("mvTitre").textContent = cur.nom; $("mvSous").textContent = "Stock actuel : " + cur.stock;
+  $("mvOk").style.background = "#DC2626"; $("mvOk").textContent = "Valider la sortie"; $("mvOk").disabled = false;
+  maj(); $("ovMv").classList.add("on");
+}
+function borne(){ qv = Math.max(1, qv); qv = Math.min(qv, Math.max(1, cur.stock)); }
+function q(d){ qv += d; borne(); maj(); }
+function qTape(v){ qv = entier(v); if(qv > 0) borne(); apres(); }
+function maj(){ $("mvQ").value = qv; apres(); }
+function apres(){
+  var ap = Math.max(0, cur.stock - qv);
+  $("mvApres").innerHTML = "Stock après validation : <b>" + ap + "</b>" + (cur.seuil > 0 && ap < cur.seuil ? ' — <span style="color:#DC2626;font-weight:600">sous le seuil</span>' : "");
+}
+function validerMv(){
+  if(!cur) return;
+  qv = entier($("mvQ").value);
+  if(qv < 1){ toast("Saisis une quantité"); return; }
+  if(!verifierLigne()) return;
+  borne();
+  var a = cur, n = qv, avant = a.stock, apresStock = Math.max(0, avant - n);
+  var passeSous = a.seuil > 0 && avant >= a.seuil && apresStock < a.seuil;
+  var envoyerAlerte = a.seuil > 0 && apresStock < a.seuil && !a.alerte;
+  var batch = db.batch();
+  var maj_ = { maj: ts(), maj_par: DEVICE };
+  maj_["stock." + TAILLE] = firebase.firestore.FieldValue.increment(-n);
+  if(envoyerAlerte) maj_.alerte_envoyee = true;
+  batch.update(db.collection("stock_articles").doc(a.id), maj_);
+  batch.set(db.collection("stock_mouvements").doc(), mouvement(a, -n, "sortie", null));
+  $("mvOk").disabled = true;
+  batch.commit().then(function(){
+    fermer("ovMv");
+    toast(passeSous || envoyerAlerte ? "Sortie enregistrée — sous le seuil, Myriam est prévenue" : "Sortie enregistrée");
+    if(envoyerAlerte) envoyerMail({ type: "alerte", article: a.nom, stock: apresStock, seuil: a.seuil });
+  }).catch(function(e){
+    $("mvOk").disabled = false;
+    console.error("sortie :", e);
+    toast("Échec de l'enregistrement, réessaie");
+  });
+}
+function mouvement(a, qte, type, motif){
+  var m = { article_id: a.id, nom: a.nom, famille: FAMILLE, taille: TAILLE, qte: qte, type: type,
+            origine: FAMILLE, ts: ts(), device: DEVICE };
+  if(motif) m.motif = motif;
+  return m;
+}
+
+/* ===== Entrée de stock ===== */
+function ouvrirEnt(){
+  if(!arts.length){ toast("Aucun article"); return; }
+  var h = "";
+  arts.forEach(function(a){
+    h += '<div class="art"><div class="info"><div class="nom">' + esc(a.nom) + '</div><div class="sub">Stock actuel : ' + a.stock + '</div></div><div class="ecart" id="n' + a.id + '"></div><input type="number" inputmode="numeric" pattern="[0-9]*" min="0" id="r' + a.id + '" placeholder="0" oninput="nv(\'' + a.id + '\')"></div>';
+  });
+  $("listeEnt").innerHTML = h; $("entOk").disabled = false; vue("vEnt");
+}
+function nv(id){
+  var v = entier($("r" + id).value), e = $("n" + id), a = trouver(id);
+  if(!a || v <= 0){ e.textContent = ""; return; }
+  e.textContent = "→ " + (a.stock + v); e.style.color = "#16a34a";
+}
+function validerEnt(){
+  var lignes = [];
+  arts.forEach(function(a){ var c = $("r" + a.id); var v = c ? entier(c.value) : 0; if(v > 0) lignes.push({ a: a, v: v }); });
+  if(!lignes.length){ toast("Aucune quantité saisie"); return; }
+  if(!verifierLigne()) return;
+  var batch = db.batch();
+  lignes.forEach(function(l){
+    var maj_ = { maj: ts(), maj_par: DEVICE };
+    maj_["stock." + TAILLE] = firebase.firestore.FieldValue.increment(l.v);
+    /* Revenu au-dessus du seuil : la prochaine baisse redéclenchera l'alerte */
+    if(l.a.stock + l.v >= l.a.seuil) maj_.alerte_envoyee = false;
+    batch.update(db.collection("stock_articles").doc(l.a.id), maj_);
+    batch.set(db.collection("stock_mouvements").doc(), mouvement(l.a, l.v, "entree", null));
+  });
+  $("entOk").disabled = true;
+  batch.commit().then(function(){
+    vue("vStock"); toast(lignes.length + " article(s) mis à jour");
+  }).catch(function(e){
+    $("entOk").disabled = false; console.error("entrée :", e); toast("Échec de l'enregistrement, réessaie");
+  });
+}
+
+/* ===== Administration ===== */
+function ouvrirCode(){
+  code = ""; points(); $("codeErr").textContent = "";
+  var h = "";
+  ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function(k){ h += k ? '<button onclick="tap(\'' + k + '\')">' + k + '</button>' : '<span></span>'; });
+  $("pad").innerHTML = h; $("ovCode").classList.add("on");
+}
+function points(){ var l = $("codeAff").children; for(var i = 0; i < 4; i++) l[i].className = i < code.length ? "on" : ""; }
+function tap(k){
+  $("codeErr").textContent = ""; $("codeAff").className = "code";
+  if(k === "⌫") code = code.slice(0, -1); else if(code.length < 4) code += k;
+  points();
+  if(code.length === 4){
+    if(code === ADMIN_CODE){ setTimeout(function(){ fermer("ovCode"); ouvrirAdm(); }, 150); }
+    else { $("codeErr").textContent = "Code incorrect"; $("codeAff").className = "code ko"; code = ""; setTimeout(points, 400); }
+  }
+}
+function ouvrirAdm(){ rendreAdm(); vue("vAdm"); }
+function rendreAdm(){
+  var h = "";
+  arts.forEach(function(a){
+    h += '<div class="art"><div class="info"><div class="nom">' + esc(a.nom) + '</div><div class="sub">Stock : ' + a.stock + '</div></div>' +
+      '<div><div class="lbl">Seuil</div><input type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="' + a.seuil + '" onfocus="this.select()" onchange="majSeuil(\'' + a.id + '\', this)"></div>' +
+      '<button class="suppr" onclick="demanderSuppr(\'' + a.id + '\')">' + SVG_SUPPR + '</button></div>';
+  });
+  if(!arts.length){
+    h = '<div class="vide">Aucun article.<br><button class="btn btn-bleu" id="departBtn" onclick="creerDepart()">Créer les ' + DEPART.length + ' articles de départ</button><br><span style="font-size:13px">Stock et seuils à zéro : fais ensuite un inventaire pour saisir le stock réel.</span></div>';
+  }
+  $("listeAdm").innerHTML = h;
+}
+function majSeuil(id, champ){
+  var a = trouver(id); if(!a) return;
+  var n = Math.max(0, entier(champ.value));
+  champ.value = n;
+  if(n === a.seuil) return;
+  if(!verifierLigne()){ champ.value = a.seuil; return; }
+  var maj_ = { maj: ts(), maj_par: DEVICE };
+  maj_["seuil_mini." + TAILLE] = n;
+  if(a.stock >= n) maj_.alerte_envoyee = false;
+  db.collection("stock_articles").doc(id).update(maj_)
+    .then(function(){ toast("Seuil enregistré : " + a.nom + " → " + n); })
+    .catch(function(e){ console.error("seuil :", e); champ.value = a.seuil; toast("Échec de l'enregistrement du seuil"); });
+}
+function demanderSuppr(id){
+  var a = trouver(id); if(!a) return;
+  supprId = id;
+  $("supTitre").textContent = "Retirer « " + a.nom + " » ?";
+  $("supTxt").textContent = "L'article disparaît de la tablette. Son historique est conservé dans la base.";
+  $("supOk").disabled = false;
+  $("ovSuppr").classList.add("on");
+}
+function validerSuppr(){
+  var a = trouver(supprId); if(!a){ fermer("ovSuppr"); return; }
+  if(!verifierLigne()) return;
+  $("supOk").disabled = true;
+  db.collection("stock_articles").doc(a.id).update({ actif: false, archive_le: ts(), maj: ts(), maj_par: DEVICE })
+    .then(function(){ fermer("ovSuppr"); toast("Article retiré : " + a.nom); })
+    .catch(function(e){ $("supOk").disabled = false; console.error("retrait :", e); toast("Échec du retrait, réessaie"); });
+}
+function ouvrirAjout(){
+  $("ajNom").value = ""; $("ajStock").value = "0"; $("ajSeuil").value = "0"; $("ajErr").textContent = ""; $("ajOk").disabled = false;
+  $("ovAjout").classList.add("on");
+  setTimeout(function(){ $("ajNom").focus(); }, 250);
+}
+function nouvelArticle(nom, stock, seuil){
+  var s = {}; s[TAILLE] = stock;
+  var m = {}; m[TAILLE] = seuil;
+  return { famille: FAMILLE, nom: nom, unite: "pièce", stock: s, seuil_mini: m, actif: true,
+           alerte_envoyee: false, origine: FAMILLE, cree_le: ts(), maj: ts(), maj_par: DEVICE };
+}
+function validerAjout(){
+  var nom = $("ajNom").value.replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+  var stock = Math.max(0, entier($("ajStock").value)), seuil = Math.max(0, entier($("ajSeuil").value));
+  if(!nom){ $("ajErr").textContent = "Saisis le nom de l'article"; return; }
+  for(var i = 0; i < arts.length; i++){
+    if(arts[i].nom.toLowerCase() === nom.toLowerCase()){ $("ajErr").textContent = "Cet article existe déjà"; return; }
+  }
+  if(!verifierLigne()) return;
+  var ref = db.collection("stock_articles").doc();
+  var batch = db.batch();
+  batch.set(ref, nouvelArticle(nom, stock, seuil));
+  if(stock > 0) batch.set(db.collection("stock_mouvements").doc(), mouvement({ id: ref.id, nom: nom }, stock, "init", null));
+  $("ajOk").disabled = true;
+  batch.commit().then(function(){ fermer("ovAjout"); toast("Article ajouté : " + nom); })
+    .catch(function(e){ $("ajOk").disabled = false; console.error("ajout :", e); $("ajErr").textContent = "Échec de l'enregistrement, réessaie"; });
+}
+function creerDepart(){
+  if(arts.length){ toast("Des articles existent déjà"); return; }
+  if(!verifierLigne()) return;
+  var b = $("departBtn"); if(b) b.disabled = true;
+  var batch = db.batch();
+  DEPART.forEach(function(nom){ batch.set(db.collection("stock_articles").doc(), nouvelArticle(nom, 0, 0)); });
+  batch.commit().then(function(){ toast(DEPART.length + " articles créés"); })
+    .catch(function(e){ if(b) b.disabled = false; console.error("départ :", e); toast("Échec de la création, réessaie"); });
+}
+
+/* ===== Mails à Myriam (script Google, non facturé) ===== */
+function envoyerMail(donnees){
+  if(!MAIL_URL || !window.fetch) return;
+  donnees.app = "petits_conso"; donnees.version = APP_VERSION; donnees.device = DEVICE;
+  /* text/plain : évite la requête préalable que le script Google refuse */
+  fetch(MAIL_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(donnees) })
+    .catch(function(e){ console.warn("mail :", e); });
+}
+
+/* =====================================================================
+   INVENTAIRE — logique de la tablette lessiviel : rappel le lundi
+   (bandeau + bouton orange clignotant), bouton disponible tous les jours,
+   comptage pas à pas guidé à la voix, synthèse, validation.
+   ===================================================================== */
+var invFaitJour = false, invCleJour = "";
+var invItems = [], invCompte = [], invIdx = -1, invSndOn = true;
+var ICON_CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>';
+var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+var ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
+var ICON_SON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+var ICON_MUET = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+
+function isLundi(){ return new Date().getDay() === 1; }
 function jourNom(){ return ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date().getDay()]; }
-function simLundi(){ SIM_LUNDI=!SIM_LUNDI; invFaitJour=false; $('simBtn').textContent=SIM_LUNDI?'Revenir à aujourd\'hui':'Simuler un lundi'; majInvUI(); }
+function docInventaire(cle){ return db.collection("stock_inventaires").doc(FAMILLE + "_" + cle); }
+
+/* Une seule écoute : le document d'inventaire du jour (1 lecture). */
+function ecouterInventaireJour(){
+  invCleJour = cleJour(new Date());
+  if(invUnsub){ invUnsub(); invUnsub = null; }
+  invUnsub = docInventaire(invCleJour).onSnapshot(function(d){
+    invFaitJour = d.exists; majInvUI();
+  }, function(e){ console.warn("inventaire du jour :", e && e.code); });
+}
+if(invJourTimer) clearInterval(invJourTimer);
+invJourTimer = setInterval(function(){
+  if(pret && cleJour(new Date()) !== invCleJour) ecouterInventaireJour();
+}, 60000);
 
 function majInvUI(){
-  var due = isLundi() && !invFaitJour;
-  var btn=$('invBtn'); if(due) btn.classList.add('due'); else btn.classList.remove('due');
-  var ban=$('invBanner');
+  var due = isLundi() && !invFaitJour && arts.length > 0;
+  var btn = $("invBtn"); if(due) btn.classList.add("due"); else btn.classList.remove("due");
+  var ban = $("invBanner");
   if(due){
-    ban.className='due';
-    ban.innerHTML='<span class="ic">'+ICON_CLIP+'</span><span class="txt"><b>Inventaire du lundi à réaliser</b>Compte les petits consommables aujourd\'hui.</span><button onclick="startInv()">Faire l\'inventaire</button>';
+    ban.className = "due";
+    ban.innerHTML = '<span class="ic">' + ICON_CLIP + '</span><span class="txt"><b>Inventaire du lundi à réaliser</b>Compte les petits consommables aujourd\'hui.</span><button onclick="startInv()">Faire l\'inventaire</button>';
   } else if(isLundi() && invFaitJour){
-    ban.className='done';
-    ban.innerHTML='<span class="ic">'+ICON_CHECK+'</span><span class="txt"><b>Inventaire réalisé aujourd\'hui</b>Merci, le récap est parti chez Myriam.</span>';
-  } else { ban.className='hidden'; ban.innerHTML=''; }
+    ban.className = "done";
+    ban.innerHTML = '<span class="ic">' + ICON_CHECK + '</span><span class="txt"><b>Inventaire réalisé aujourd\'hui</b>Merci, le récap est parti chez Myriam.</span>';
+  } else { ban.className = "hidden"; ban.innerHTML = ""; }
 }
 
 function say(t){
-  if(!invSndOn || !('speechSynthesis' in window)) return;
-  try{
+  if(!invSndOn || !("speechSynthesis" in window)) return;
+  try {
     speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(t); u.lang='fr-FR'; u.rate=.92; u.pitch=1;
-    var vs=speechSynthesis.getVoices();
-    for(var i=0;i<vs.length;i++){ if(/fr/i.test(vs[i].lang)){ u.voice=vs[i]; break; } }
+    var u = new SpeechSynthesisUtterance(t); u.lang = "fr-FR"; u.rate = .92; u.pitch = 1;
+    var vs = speechSynthesis.getVoices();
+    for(var i = 0; i < vs.length; i++){ if(/fr/i.test(vs[i].lang)){ u.voice = vs[i]; break; } }
     speechSynthesis.speak(u);
-  }catch(e){}
+  } catch(e){}
 }
-function majSnd(){ $('ifSnd').innerHTML=(invSndOn?ICON_SON:ICON_MUET)+'Voix'; }
-function invToggleSnd(){ invSndOn=!invSndOn; majSnd(); if(!invSndOn){ try{speechSynthesis.cancel();}catch(e){} } }
+function majSnd(){ $("ifSnd").innerHTML = (invSndOn ? ICON_SON : ICON_MUET) + "Voix"; }
+function invToggleSnd(){ invSndOn = !invSndOn; majSnd(); if(!invSndOn){ try { speechSynthesis.cancel(); } catch(e){} } }
 
-/* Bouton Inventaire : le lundi on lance directement ; les autres jours on
-   indique si l'inventaire du dernier lundi a été fait, avec rattrapage. */
+function dernierLundi(){
+  var d = new Date();
+  for(var i = 1; i <= 7; i++){
+    var c = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i);
+    if(c.getDay() === 1) return cleJour(c);
+  }
+  return null;
+}
+/* Le lundi on lance directement ; les autres jours on regarde si
+   l'inventaire du dernier lundi a été fait (1 lecture), avec rattrapage. */
 function invDemarrer(){
+  if(!arts.length){ toast("Aucun article à inventorier"); return; }
   if(isLundi()){ startInv(); return; }
-  ouvrirInvHors(invFaitDernierLundi);
+  var cle = dernierLundi();
+  docInventaire(cle).get().then(function(d){ ouvrirInvHors(d.exists); })
+    .catch(function(){ ouvrirInvHors(false); });
 }
 function ouvrirInvHors(fait){
-  var box=$('invHorsModal');
+  var box = $("invHorsModal");
   if(fait){
-    box.innerHTML='<button class="x" onclick="closeInvHors()" aria-label="Fermer">&times;</button>'+
-      '<div class="ih-head green"><div class="ih-ic">'+ICON_CHECK+'</div><h2>Inventaire à jour</h2></div>'+
-      '<div class="ih-body"><p>L\'inventaire de <span class="ih-ok">lundi</span> a bien été réalisé.</p>'+
-      '<span class="ih-today">Aujourd\'hui : '+jourNom()+' — pas d\'inventaire prévu</span>'+
-      '<button class="ih-main green" onclick="closeInvHors()">Fermer</button>'+
+    box.innerHTML = '<button class="x" onclick="closeInvHors()" aria-label="Fermer">&times;</button>' +
+      '<div class="ih-head green"><div class="ih-ic">' + ICON_CHECK + '</div><h2>Inventaire à jour</h2></div>' +
+      '<div class="ih-body"><p>L\'inventaire de <span class="ih-ok">lundi</span> a bien été réalisé.</p>' +
+      '<span class="ih-today">Aujourd\'hui : ' + jourNom() + ' — pas d\'inventaire prévu</span>' +
+      '<button class="ih-main green" onclick="closeInvHors()">Fermer</button>' +
       '<button class="ih-sec" onclick="closeInvHors();startInv()">Refaire un inventaire quand même</button></div>';
   } else {
-    box.innerHTML='<div class="ih-head amber"><div class="ih-ic">'+ICON_WARN+'</div><h2>Inventaire non réalisé</h2></div>'+
-      '<div class="ih-body"><p>L\'inventaire de <span class="ih-miss">lundi</span> n\'a pas été fait.<br>Tu peux le faire maintenant pour te rattraper.</p>'+
-      '<button class="ih-main amber" onclick="closeInvHors();startInv()">Le faire maintenant</button>'+
+    box.innerHTML = '<div class="ih-head amber"><div class="ih-ic">' + ICON_WARN + '</div><h2>Inventaire non réalisé</h2></div>' +
+      '<div class="ih-body"><p>L\'inventaire de <span class="ih-miss">lundi</span> n\'a pas été fait.<br>Tu peux le faire maintenant pour te rattraper.</p>' +
+      '<button class="ih-main amber" onclick="closeInvHors();startInv()">Le faire maintenant</button>' +
       '<button class="ih-sec" onclick="closeInvHors()">Fermer</button></div>';
   }
-  $('ovInvHors').classList.add('on');
+  $("ovInvHors").classList.add("on");
 }
-function closeInvHors(){ $('ovInvHors').classList.remove('on'); }
+function closeInvHors(){ $("ovInvHors").classList.remove("on"); }
 
 function startInv(){
-  invItems=arts.slice().sort(function(x,y){return x.nom.localeCompare(y.nom);}).map(function(a){return {id:a.id,nom:a.nom,sys:a.stock};});
-  invCompte=invItems.map(function(it){return it.sys;});
-  invIdx=-1; majSnd();
-  $('invFlow').classList.add('on');
+  if(!arts.length){ toast("Aucun article à inventorier"); return; }
+  invItems = arts.map(function(a){ return { id: a.id, nom: a.nom, sys: a.stock, seuil: a.seuil, alerte: a.alerte }; });
+  invCompte = invItems.map(function(it){ return it.sys; });
+  invIdx = -1; majSnd();
+  $("invFlow").classList.add("on");
   invIntro();
 }
-function invClose(){ try{speechSynthesis.cancel();}catch(e){} $('invFlow').classList.remove('on'); }
-function invBar(p){ $('ifBar').style.width=p+'%'; }
+function invClose(){ try { speechSynthesis.cancel(); } catch(e){} $("invFlow").classList.remove("on"); }
+function invBar(p){ $("ifBar").style.width = p + "%"; }
 function invIntro(){
   invBar(0);
-  $('ifMain').innerHTML='<div class="if-card"><div class="if-bigic">'+ICON_CLIP+'</div>'+
-    '<div class="if-title">Inventaire des petits consommables</div>'+
-    '<div class="if-text">Nous allons compter chaque article, l\'un après l\'autre.<br>Le stock enregistré te sera présenté : confirme-le, ou corrige-le selon ton comptage.</div>'+
+  $("ifMain").innerHTML = '<div class="if-card"><div class="if-bigic">' + ICON_CLIP + '</div>' +
+    '<div class="if-title">Inventaire des petits consommables</div>' +
+    '<div class="if-text">Nous allons compter chaque article, l\'un après l\'autre.<br>Le stock enregistré te sera présenté : confirme-le, ou corrige-le selon ton comptage.</div>' +
     '<button class="if-start" onclick="invGo(0)">Commencer l\'inventaire</button></div>';
   say("Inventaire des petits consommables. Nous allons procéder au comptage, article par article.");
 }
 function invGo(i){
-  invIdx=i;
-  if(i>=invItems.length) return invSynthese();
-  var it=invItems[i], dernier=(i===invItems.length-1);
-  invBar(Math.round(i/invItems.length*100));
-  $('ifMain').innerHTML='<div class="if-step">Article '+(i+1)+' / '+invItems.length+'</div>'+
-    '<div class="if-name">'+it.nom+'</div><div class="if-psub">Compte les unités présentes</div>'+
-    '<div class="if-sys"><span>Stock enregistré</span><b>'+it.sys+'</b></div>'+
-    '<div class="if-counter"><button class="if-cbtn" onclick="invAdj(-1)">−</button><div class="if-cval" id="ifVal">'+invCompte[i]+'</div><button class="if-cbtn" onclick="invAdj(1)">+</button></div>'+
-    '<div class="if-delta" id="ifDelta"></div>'+
-    '<div class="if-nav"><button class="prev" '+(i===0?'disabled':'')+' onclick="invGo('+(i-1)+')">Précédent</button>'+
-    '<button class="next" onclick="invGo('+(i+1)+')">'+(dernier?'Terminer':'Suivant')+'</button></div>';
+  invIdx = i;
+  if(i >= invItems.length) return invSynthese();
+  var it = invItems[i], dernier = (i === invItems.length - 1);
+  invBar(Math.round(i / invItems.length * 100));
+  $("ifMain").innerHTML = '<div class="if-step">Article ' + (i + 1) + ' / ' + invItems.length + '</div>' +
+    '<div class="if-name">' + esc(it.nom) + '</div><div class="if-psub">Compte les unités présentes</div>' +
+    '<div class="if-sys"><span>Stock enregistré</span><b>' + it.sys + '</b></div>' +
+    '<div class="if-counter"><button class="if-cbtn" onclick="invAdj(-1)">−</button><input class="if-cval" id="ifVal" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="' + invCompte[i] + '" onfocus="this.select()" oninput="invTape(this.value)" onblur="this.value=invCompte[invIdx]"><button class="if-cbtn" onclick="invAdj(1)">+</button></div>' +
+    '<div class="if-aide">Touche le chiffre pour taper le comptage</div><div class="if-delta" id="ifDelta"></div>' +
+    '<div class="if-nav"><button class="prev" ' + (i === 0 ? 'disabled' : '') + ' onclick="invGo(' + (i - 1) + ')">Précédent</button>' +
+    '<button class="next" onclick="invGo(' + (i + 1) + ')">' + (dernier ? 'Terminer' : 'Suivant') + '</button></div>';
   invMajDelta();
-  say("Article "+(i+1)+" sur "+invItems.length+". "+it.nom+". Stock enregistré : "+it.sys+". Confirme ou corrige.");
+  say("Article " + (i + 1) + " sur " + invItems.length + ". " + it.nom + ". Stock enregistré : " + it.sys + ". Confirme ou corrige.");
 }
-function invAdj(d){ invCompte[invIdx]=Math.max(0,invCompte[invIdx]+d); $('ifVal').textContent=invCompte[invIdx]; invMajDelta(); }
+function invAdj(d){ invCompte[invIdx] = Math.max(0, invCompte[invIdx] + d); $("ifVal").value = invCompte[invIdx]; invMajDelta(); }
+function invTape(v){ invCompte[invIdx] = Math.max(0, entier(v)); invMajDelta(); }
 function invMajDelta(){
-  var d=invCompte[invIdx]-invItems[invIdx].sys, el=$('ifDelta');
-  if(d===0){ el.className='if-delta eq'; el.textContent='conforme au stock enregistré'; }
-  else if(d>0){ el.className='if-delta up'; el.textContent='+'+d+' par rapport au système'; }
-  else { el.className='if-delta down'; el.textContent=d+' par rapport au système'; }
+  var d = invCompte[invIdx] - invItems[invIdx].sys, el = $("ifDelta");
+  if(d === 0){ el.className = "if-delta eq"; el.textContent = "conforme au stock enregistré"; }
+  else if(d > 0){ el.className = "if-delta up"; el.textContent = "+" + d + " par rapport au système"; }
+  else { el.className = "if-delta down"; el.textContent = d + " par rapport au système"; }
 }
 function invSynthese(){
   invBar(100);
-  var rows=invItems.map(function(it,i){
-    var d=invCompte[i]-it.sys, cls=d===0?'eq':(d>0?'up':'down'), txt=d===0?'=':(d>0?('+'+d):(''+d));
-    return '<div class="if-srow"><span class="nm">'+it.nom+'</span><span class="vv">'+it.sys+' → '+invCompte[i]+'</span><span class="ec '+cls+'">'+txt+'</span></div>';
-  }).join('');
-  var ec=invItems.filter(function(it,i){return invCompte[i]!==it.sys;}).length;
-  $('ifMain').innerHTML='<div class="if-card"><div class="if-title">Synthèse de l\'inventaire</div>'+
-    '<div class="if-text" style="margin-bottom:16px;">'+(ec?(ec+' écart'+(ec>1?'s':'')+' relevé'+(ec>1?'s':'')):'Aucun écart')+'</div>'+
-    '<div class="if-syn">'+rows+'</div>'+
-    '<div class="if-nav"><button class="prev" onclick="invGo('+(invItems.length-1)+')">Précédent</button><button class="next" onclick="invValider()">Valider l\'inventaire</button></div></div>';
+  var rows = invItems.map(function(it, i){
+    var d = invCompte[i] - it.sys, cls = d === 0 ? "eq" : (d > 0 ? "up" : "down"), txt = d === 0 ? "=" : (d > 0 ? ("+" + d) : ("" + d));
+    return '<div class="if-srow"><span class="nm">' + esc(it.nom) + '</span><span class="vv">' + it.sys + ' → ' + invCompte[i] + '</span><span class="ec ' + cls + '">' + txt + '</span></div>';
+  }).join("");
+  var ec = invItems.filter(function(it, i){ return invCompte[i] !== it.sys; }).length;
+  $("ifMain").innerHTML = '<div class="if-card"><div class="if-title">Synthèse de l\'inventaire</div>' +
+    '<div class="if-text" style="margin-bottom:16px;">' + (ec ? (ec + ' écart' + (ec > 1 ? 's' : '') + ' relevé' + (ec > 1 ? 's' : '')) : 'Aucun écart') + '</div>' +
+    '<div class="if-syn">' + rows + '</div>' +
+    '<div class="if-nav"><button class="prev" onclick="invGo(' + (invItems.length - 1) + ')">Précédent</button><button class="next" id="invOk" onclick="invValider()">Valider l\'inventaire</button></div></div>';
   say("Comptage terminé. Vérifie la synthèse, puis valide l'inventaire.");
 }
 function invValider(){
-  invItems.forEach(function(it,i){ arts[it.id].stock=invCompte[i]; });
-  invFaitJour=true; invFaitDernierLundi=true;
-  $('ifMain').innerHTML='<div class="if-card"><div class="if-bigic">'+ICON_CHECK+'</div>'+
-    '<div class="if-title">Inventaire validé</div>'+
-    '<div class="if-text">Le comptage est enregistré, les stocks sont mis à jour et le récap part chez Myriam.</div>'+
-    '<button class="if-start" onclick="invClose()">Terminer</button></div>';
-  say("Inventaire validé. Merci.");
-  rendre(); majInvUI();
+  if(!verifierLigne()) return;
+  var cle = cleJour(new Date());
+  var items = invItems.map(function(it, i){ return { article_id: it.id, nom: it.nom, sys: it.sys, compte: invCompte[i], ecart: invCompte[i] - it.sys, seuil: it.seuil }; });
+  var sous = items.filter(function(it){ return it.seuil > 0 && it.compte < it.seuil; });
+  var batch = db.batch();
+  batch.set(docInventaire(cle), {
+    famille: FAMILLE, date: cle, jour: new Date().getDay(), items: items,
+    nb_ecarts: items.filter(function(it){ return it.ecart !== 0; }).length,
+    nb_sous_seuil: sous.length, device: DEVICE, at: ts()
+  });
+  items.forEach(function(it, i){
+    var dejaAlerte = invItems[i].alerte, sousSeuil = it.seuil > 0 && it.compte < it.seuil;
+    if(it.ecart === 0 && dejaAlerte === sousSeuil) return;
+    var maj_ = { maj: ts(), maj_par: DEVICE, alerte_envoyee: sousSeuil };
+    /* Recalage sur le comptage : la valeur comptée devient le stock */
+    if(it.ecart !== 0) maj_["stock." + TAILLE] = it.compte;
+    batch.update(db.collection("stock_articles").doc(it.article_id), maj_);
+    if(it.ecart !== 0) batch.set(db.collection("stock_mouvements").doc(), mouvement({ id: it.article_id, nom: it.nom }, it.ecart, "correction", "inventaire"));
+  });
+  var b = $("invOk"); if(b) b.disabled = true;
+  batch.commit().then(function(){
+    $("ifMain").innerHTML = '<div class="if-card"><div class="if-bigic">' + ICON_CHECK + '</div>' +
+      '<div class="if-title">Inventaire validé</div>' +
+      '<div class="if-text">Le comptage est enregistré, les stocks sont mis à jour et le récap part chez Myriam.</div>' +
+      '<button class="if-start" onclick="invClose()">Terminer</button></div>';
+    say("Inventaire validé. Merci.");
+    envoyerMail({ type: "recap", date: cle, items: items.map(function(it){ return { nom: it.nom, sys: it.sys, compte: it.compte, ecart: it.ecart, seuil: it.seuil }; }) });
+  }).catch(function(e){
+    if(b) b.disabled = false; console.error("inventaire :", e); toast("Échec de l'enregistrement, réessaie");
+  });
 }
-function ouvrirCode(){code='';points();var h='';['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){h+=k?'<button onclick="tap(\''+k+'\')">'+k+'</button>':'<span></span>';});$('pad').innerHTML=h;$('ovCode').classList.add('on');}
-function points(){var l=$('codeAff').children;for(var i=0;i<4;i++)l[i].className=i<code.length?'on':'';}
-function tap(k){if(k==='⌫')code=code.slice(0,-1);else if(code.length<4)code+=k;points();
-  if(code.length===4){setTimeout(function(){fermer('ovCode');ouvrirAdm();},150);}}
-function ouvrirAdm(){var h='';arts.slice().sort(function(x,y){return x.nom.localeCompare(y.nom);}).forEach(function(a){
-  h+='<div class="art"><div class="info"><div class="nom">'+a.nom+'</div><div class="sub">Stock : '+a.stock+'</div></div><div><div class="lbl">Seuil</div><input type="number" inputmode="numeric" value="'+a.seuil+'" onchange="arts['+a.id+'].seuil=Number(this.value)||0"></div><button class="suppr" onclick="toast(\'Suppression avec confirmation (maquette)\')">'+SVG_SUPPR+'</button></div>';});
-  $('listeAdm').innerHTML=h;vue('vAdm');}
-document.getElementById("ver").textContent = "v" + APP_VERSION + " — " + (navigator.userAgent.match(/Chrome\/[0-9]+/) || ["navigateur ?"])[0];
-rendre();
-majInvUI();
+
+demarrer();
 </script>
 </body>
 </html>
